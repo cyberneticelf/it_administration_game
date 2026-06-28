@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TENANT ZERO</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#0b0e0f;
+    --panel:#14181a;
+    --panel-edge:#23282b;
+    --amber:#ffb000;
+    --amber-dim:#7a5800;
+    --teal:#3fa796;
+    --teal-dim:#1d4a44;
+    --red:#d64545;
+    --red-dim:#5e2424;
+    --slate:#6f8fb0;
+    --slate-dim:#2c3c4c;
+    --ink:#cdd3d6;
+    --ink-dim:#7d8689;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:'Inter',sans-serif; min-height:100%;}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 60px;}
+
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:2px solid var(--amber-dim);padding-bottom:10px;margin-bottom:18px;}
+  .masthead h1{font-family:'IBM Plex Mono',monospace;font-weight:700;letter-spacing:2px;
+    font-size:22px;color:var(--amber);margin:0;display:flex;align-items:center;gap:10px;}
+  .masthead .day{font-family:'IBM Plex Mono',monospace;color:var(--ink-dim);font-size:13px;}
+
+  .meters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+  .meter{background:var(--panel);border:1px solid var(--panel-edge);border-radius:4px;padding:8px 10px;}
+  .meter .label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;
+    text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+  .meter .bar{height:6px;background:#000;border-radius:3px;overflow:hidden;}
+  .meter .fill{height:100%;border-radius:3px;transition:width .4s ease;}
+  .meter .val{font-family:'IBM Plex Mono',monospace;font-size:12px;margin-top:4px;color:var(--ink);}
+
+  .fill.trust{background:var(--teal);}
+  .fill.budget{background:var(--amber);}
+  .fill.debt{background:var(--red);}
+  .fill.time{background:var(--slate);}
+
+  .ticket-stage{position:relative;min-height:380px;display:flex;align-items:flex-start;justify-content:center;}
+
+  .ticket{background:var(--panel);border:1px solid var(--panel-edge);border-radius:6px;
+    width:100%;padding:22px 22px 20px;position:relative;
+    box-shadow:0 12px 28px -10px rgba(0,0,0,.6);}
+  .ticket::before{content:attr(data-id);position:absolute;top:14px;right:18px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-dim);letter-spacing:1px;}
+  .ticket .tagrow{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .ticket .tagicon{width:26px;height:26px;border-radius:5px;background:#0f1314;border:1px solid var(--amber-dim);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ticket .tagicon svg{width:14px;height:14px;stroke:var(--amber);fill:none;stroke-width:1.7;}
+  .ticket .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1px;
+    text-transform:uppercase;color:var(--amber);}
+  .ticket h2{font-family:'IBM Plex Mono',monospace;font-size:17px;margin:6px 0 10px;color:var(--ink);
+    line-height:1.4;}
+  .ticket p{font-size:14.5px;line-height:1.6;color:var(--ink);margin:0 0 16px;}
+  .ticket p.flavor{color:var(--ink-dim);font-size:13px;font-style:italic;}
+
+  .choices{display:flex;flex-direction:column;gap:9px;margin-top:14px;}
+  .choice{background:#0f1314;border:1px solid var(--panel-edge);border-radius:4px;
+    padding:11px 14px;text-align:left;color:var(--ink);font-size:13.5px;cursor:pointer;
+    font-family:'Inter',sans-serif; transition:border-color .15s, background .15s;
+    display:flex; flex-direction:column; gap:7px;}
+  .choice:hover{border-color:var(--amber-dim);background:#171c1d;}
+  .choice .label-row{display:flex; align-items:flex-start; gap:10px;}
+  .choice .label-row .lbl{flex:1;}
+
+  .kindbadge{display:inline-flex; align-items:center; gap:5px; flex-shrink:0;
+    font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.6px;
+    text-transform:uppercase; padding:3px 7px; border-radius:3px; white-space:nowrap;
+    border:1px solid transparent;}
+  .kindbadge svg{width:11px;height:11px;flex-shrink:0;}
+  .kindbadge.resolve{color:var(--teal); border-color:var(--teal-dim); background:rgba(63,167,150,.08);}
+  .kindbadge.delay{color:var(--amber); border-color:var(--amber-dim); background:rgba(255,176,0,.07);}
+  .kindbadge.risk{color:var(--red); border-color:var(--red-dim); background:rgba(214,69,69,.08);}
+  .kindbadge.tradeoff{color:var(--slate); border-color:var(--slate-dim); background:rgba(111,143,176,.08);}
+
+  .choice .effects{display:block;font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;color:var(--ink-dim);letter-spacing:.3px;padding-left:1px;}
+
+  .stamp{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);
+    font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:34px;letter-spacing:3px;
+    border:5px solid currentColor;padding:6px 18px;border-radius:6px;opacity:0;
+    pointer-events:none;z-index:5;}
+  .stamp.show{animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) forwards;}
+  @keyframes stampIn{
+    0%{opacity:0; transform:translate(-50%,-50%) rotate(-12deg) scale(3.4);}
+    60%{opacity:1; transform:translate(-50%,-50%) rotate(-12deg) scale(1.0);}
+    100%{opacity:1; transform:translate(-50%,-50%) rotate(-12deg) scale(1.0);}
+  }
+
+  .legend{display:flex; gap:14px; flex-wrap:wrap; margin:14px 0 0; padding-top:12px;
+    border-top:1px dashed var(--panel-edge);}
+  .legend .item{display:flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px; color:var(--ink-dim); letter-spacing:.4px;}
+  .legend svg{width:12px;height:12px;}
+
+  .log{margin-top:24px;border-top:1px solid var(--panel-edge);padding-top:14px;}
+  .log h3{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1px;
+    text-transform:uppercase;color:var(--ink-dim);margin:0 0 10px;}
+  .log-entry{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-dim);
+    padding:3px 0;border-bottom:1px dashed #1c2123;}
+  .log-entry .d{color:var(--amber);margin-right:8px;}
+
+  .gameover{text-align:center;padding:50px 20px;}
+  .gameover .icon{margin:0 auto 14px;width:46px;height:46px;}
+  .gameover .icon svg{width:100%;height:100%;stroke:var(--amber);fill:none;stroke-width:1.4;}
+  .gameover h2{font-family:'IBM Plex Mono',monospace;font-size:24px;color:var(--amber);
+    letter-spacing:2px;margin-bottom:6px;}
+  .gameover p{color:var(--ink-dim);max-width:480px;margin:0 auto 22px;line-height:1.6;}
+  .restart{font-family:'IBM Plex Mono',monospace;background:none;border:1px solid var(--amber-dim);
+    color:var(--amber);padding:10px 22px;border-radius:4px;cursor:pointer;font-size:13px;
+    letter-spacing:1px;}
+  .restart:hover{background:var(--amber-dim);color:#0b0e0f;}
+
+  .intro p{font-size:14.5px;line-height:1.7;color:var(--ink);}
+
+  .door-panel{display:flex;justify-content:space-between;align-items:center;
+    background:var(--panel);border:1px solid var(--red-dim);border-radius:4px;
+    padding:9px 14px;margin-bottom:16px;gap:12px;}
+  .queue-status{font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    color:var(--ink-dim);letter-spacing:.3px;flex:1;}
+  .slam-btn{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1px;
+    text-transform:uppercase;background:none;border:1px solid var(--red-dim);
+    color:var(--red);padding:7px 14px;border-radius:3px;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+  .slam-btn:hover:not(:disabled){background:var(--red-dim);color:#ffd0d0;}
+  .slam-btn:disabled{opacity:.3;cursor:default;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>
+      <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>
+      TENANT ZERO
+    </h1>
+    <div class="day" id="dayLabel">DAY 0 / 10</div>
+  </div>
+
+  <canvas id="deskScene" width="880" height="220"
+    style="width:100%;height:auto;display:block;margin-bottom:18px;border-radius:4px;
+           image-rendering:pixelated;image-rendering:-moz-crisp-edges;"></canvas>
+
+  <div class="meters">
+    <div class="meter">
+      <div class="label">
+        <svg width="11" height="11" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 21s-7-4.6-9.3-9C1 8 3 4 7 4c2 0 4 1.5 5 3 1-1.5 3-3 5-3 4 0 6 4 4.3 8C19 16.4 12 21 12 21z"/></svg>
+        Trust
+      </div>
+      <div class="bar"><div class="fill trust" id="fillTrust"></div></div><div class="val" id="valTrust">—</div>
+    </div>
+    <div class="meter">
+      <div class="label">
+        <svg width="11" height="11" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Budget
+      </div>
+      <div class="bar"><div class="fill budget" id="fillBudget"></div></div><div class="val" id="valBudget">—</div>
+    </div>
+    <div class="meter">
+      <div class="label">
+        <svg width="11" height="11" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6l9-4z"/></svg>
+        Security Debt
+      </div>
+      <div class="bar"><div class="fill debt" id="fillDebt"></div></div><div class="val" id="valDebt">—</div>
+    </div>
+    <div class="meter">
+      <div class="label">
+        <svg width="11" height="11" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>
+        Time Left
+      </div>
+      <div class="bar"><div class="fill time" id="fillTime"></div></div><div class="val" id="valTime">—</div>
+    </div>
+  </div>
+
+  <div class="door-panel" id="doorPanel" style="display:none">
+    <span class="queue-status" id="queueStatus"></span>
+    <button class="slam-btn" id="slamBtn" onclick="slamDoor()" disabled>⚠ SLAM THE DOOR</button>
+  </div>
+
+  <div class="ticket-stage" id="stage"></div>
+
+  <div class="log">
+    <h3>Incident Log</h3>
+    <div id="logList"></div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = {
+  resolve: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>`,
+  delay: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>`,
+  risk: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 3l9 17H3L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>`,
+  tradeoff: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 3v18M5 8l-3 5a3 3 0 006 0L5 8zM19 8l-3 5a3 3 0 006 0l-3-5zM5 8h6M13 8h6"/></svg>`
+};
+const KIND_LABEL = { resolve:"RESOLVES", delay:"DELAYS RISK", risk:"RISKY", tradeoff:"TRADE-OFF" };
+
+const TAG_ICONS = {
+  Helpdesk: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 10-3.8 7.1L21 20l-1.2-3.6a8.5 8.5 0 001.2-4.9z"/></svg>`,
+  Alert: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 4-2 5-2 7h16c0-2-2-3-2-7z"/><path d="M10 20a2 2 0 004 0"/></svg>`,
+  Leadership: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2"/></svg>`,
+  Audit: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M21 21l-5.5-5.5"/></svg>`,
+  Vendor: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M5 4l3 3-2 2a13 13 0 007 7l2-2 3 3v3a2 2 0 01-2 2C9 21 3 15 3 8a2 2 0 012-2z"/></svg>`,
+  Asset: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="4" y="4" width="16" height="11" rx="1.2"/><path d="M2 19h20"/></svg>`,
+  Budget: `<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 9.5h3.2a1.8 1.8 0 010 3.6H9.8a1.8 1.8 0 000 3.6H14"/></svg>`
+};
+function tagIconFor(tag){
+  const key = Object.keys(TAG_ICONS).find(k => tag.startsWith(k));
+  return TAG_ICONS[key] || TAG_ICONS.Helpdesk;
+}
+
+const TICKETS = [
+  {
+    id:"#4471", tag:"Helpdesk",
+    title:"User forwarding all mail to a personal Gmail",
+    body:"Finance assistant says it's 'easier to work from home.' A rule auto-forwards every inbound email to a personal address. No phishing alert tripped — they set it up themselves.",
+    flavor:"Auto-forwarding rules are how a lot of real breaches quietly exfiltrate data for months.",
+    choices:[
+      {label:"Disable the rule immediately, no warning", kind:"resolve", stamp:"BLOCKED", color:"var(--red)",
+        effects:{trust:-8, debt:-10, time:-1}, note:"Debt drops, but she's furious you touched her inbox without asking."},
+      {label:"Talk to her first, then remove it together", kind:"resolve", stamp:"RESOLVED", color:"var(--teal)",
+        effects:{trust:+3, debt:-8, time:-3}, note:"Took longer, but she understood why and didn't push back."},
+      {label:"Leave it — she's not technical, it's probably fine", kind:"delay", stamp:"IGNORED", color:"var(--ink-dim)",
+        effects:{debt:+12, time:0}, note:"Quiet. For now."}
+    ]
+  },
+  {
+    id:"#4472", tag:"Alert · 02:14",
+    title:"Risky sign-in: new country, new device, no MFA prompt",
+    body:"Entra ID Protection flags a 'high' risk sign-in for the warehouse manager. Successful. Conditional Access didn't block it — turns out his role was excluded from the policy 'temporarily' six months ago.",
+    flavor:"Temporary exclusions are never temporary.",
+    choices:[
+      {label:"Force sign-out everywhere + reset credentials now", kind:"resolve", stamp:"CONTAINED", color:"var(--teal)",
+        effects:{debt:-15, trust:-2, time:-2}, note:"He's annoyed about the 6am phone call. Tenant is safe."},
+      {label:"Wait for him to confirm it was really him", kind:"delay", stamp:"DELAYED", color:"var(--amber)",
+        effects:{debt:+10, time:-1}, note:"He confirms by 9am. It was him. This time."},
+      {label:"Remove the old CA exclusion, leave the session alone", kind:"tradeoff", stamp:"PATCHED", color:"var(--slate)",
+        effects:{debt:-5, time:-1}, note:"Fixes the hole for next time. Doesn't address whoever's signed in right now."}
+    ]
+  },
+  {
+    id:"#4473", tag:"Leadership",
+    title:"VP wants an MFA exception for 'efficiency'",
+    body:"The VP of Sales is tired of approving prompts between flights and wants to be excluded from Conditional Access entirely. He's cc'd your manager.",
+    flavor:"The org chart has opinions about your security posture.",
+    choices:[
+      {label:"Grant the exception", kind:"risk", stamp:"APPROVED", color:"var(--red)",
+        effects:{trust:+6, debt:+18, budget:0}, note:"He's happy. You now have a single point of catastrophic failure."},
+      {label:"Offer a phishing-resistant passkey instead", kind:"resolve", stamp:"NEGOTIATED", color:"var(--teal)",
+        effects:{trust:+1, debt:-2, time:-2}, note:"Fewer prompts, same protection. He grudgingly agrees."},
+      {label:"Refuse outright, cite policy", kind:"tradeoff", stamp:"DENIED", color:"var(--slate)",
+        effects:{trust:-10, debt:-3}, note:"Technically correct. Politically expensive."}
+    ]
+  },
+  {
+    id:"#4474", tag:"Audit",
+    title:"47 admin accounts haven't signed in for over a year",
+    body:"A quarterly access review surfaces dozens of Global Admin and Exchange Admin role assignments tied to contractors who left months ago. Nobody removed the roles.",
+    flavor:"Privilege creep doesn't announce itself. It just accumulates.",
+    choices:[
+      {label:"Revoke all of them today", kind:"risk", stamp:"PURGED", color:"var(--red)",
+        effects:{debt:-20, time:-3, trust:-1}, note:"One turns out to still be needed by a vendor integration. Oops."},
+      {label:"Review each one individually before acting", kind:"resolve", stamp:"REVIEWED", color:"var(--teal)",
+        effects:{debt:-12, time:-5}, note:"Thorough. Slow. Nothing breaks."},
+      {label:"File it for next quarter, you're slammed", kind:"delay", stamp:"DEFERRED", color:"var(--amber)",
+        effects:{debt:+15, time:0}, note:"Still there next quarter. Bigger."}
+    ]
+  },
+  {
+    id:"#4475", tag:"Helpdesk",
+    title:"Marketing wants a new SaaS tool consented today",
+    body:"A junior marketer clicked 'Accept' on an OAuth consent prompt for a 'free AI content tool' that requests full read/write access to Mail and Files. It's already been granted at the user level.",
+    flavor:"Shadow IT rarely arrives with a warning label.",
+    choices:[
+      {label:"Revoke the app's permissions immediately", kind:"resolve", stamp:"REVOKED", color:"var(--teal)",
+        effects:{debt:-14, trust:-2, time:-1}, note:"The tool stops working mid-demo to her boss. She is not pleased."},
+      {label:"Quarantine it, review vendor security docs first", kind:"tradeoff", stamp:"UNDER REVIEW", color:"var(--slate)",
+        effects:{debt:-6, time:-3}, note:"Vendor turns out to be legitimate, if a little permissive."},
+      {label:"Let it run, you'll get to it eventually", kind:"delay", stamp:"IGNORED", color:"var(--amber)",
+        effects:{debt:+16}, note:"It's still reading the CFO's mailbox right now."}
+    ]
+  },
+  {
+    id:"#4476", tag:"Asset",
+    title:"A laptop is reported stolen from a parked car",
+    body:"Sales rep's laptop, BitLocker-encrypted, was in the back seat overnight. He noticed the window was smashed at 7am. He hasn't signed in anywhere since.",
+    flavor:"This is the one scenario you actually have a runbook for.",
+    choices:[
+      {label:"Run the full incident response: revoke sessions, mark stolen in MDE, rotate BitLocker key, retire device", kind:"resolve", stamp:"RUNBOOK", color:"var(--teal)",
+        effects:{debt:-18, time:-3}, note:"Clean execution. This is what the runbook was for."},
+      {label:"Just remote-wipe it and move on", kind:"tradeoff", stamp:"WIPED", color:"var(--slate)",
+        effects:{debt:-6, time:-1}, note:"Faster, but you skipped session revocation. The token's still valid for a while."},
+      {label:"Wait to see if it turns up first", kind:"delay", stamp:"DELAYED", color:"var(--amber)",
+        effects:{debt:+14}, note:"It does not turn up."}
+    ]
+  },
+  {
+    id:"#4477", tag:"Vendor",
+    title:"A 'critical' firewall change request, urgent, from a number you don't recognize",
+    body:"Someone claiming to be from your MSP calls asking you to open a port 'right now' for an emergency patch. They sound stressed. They know your CEO's name.",
+    flavor:"Urgency is a social engineering tool, not just a feeling.",
+    choices:[
+      {label:"Hang up, call the MSP back on the known number", kind:"resolve", stamp:"VERIFIED", color:"var(--teal)",
+        effects:{debt:-5, time:-2}, note:"It wasn't them. Good catch."},
+      {label:"Make the change, they sounded legitimate", kind:"risk", stamp:"COMPLIED", color:"var(--red)",
+        effects:{debt:+22, trust:0}, note:"That port is now open to the internet."},
+      {label:"Ignore it and block the number", kind:"tradeoff", stamp:"BLOCKED", color:"var(--slate)",
+        effects:{debt:-3, time:0}, note:"Safe, but you'll never know what that was about."}
+    ]
+  },
+  {
+    id:"#4478", tag:"Budget",
+    title:"Endpoint protection license renewal vs. the office coffee machine",
+    body:"Budget is tight this quarter. You can push through the MDE license renewal, or staff morale wins and the coffee machine gets replaced first. Not both this cycle.",
+    flavor:"Security budgets compete with everything, always.",
+    choices:[
+      {label:"Renew MDE, the coffee machine waits", kind:"resolve", stamp:"PRIORITIZED", color:"var(--teal)",
+        effects:{debt:-10, trust:-4, budget:-2}, note:"Endpoint visibility holds. The break room is unhappy."},
+      {label:"Let the coffee machine win this round", kind:"delay", stamp:"DEFERRED", color:"var(--amber)",
+        effects:{trust:+5, debt:+10}, note:"Morale's up. Your EDR coverage has a gap now."}
+    ]
+  },
+  {
+    id:"#4479", tag:"Alert",
+    title:"USB drive found in the car park. Label reads 'Q3 SALARIES'.",
+    body:"Maintenance handed it in. No company branding. Found near the visitor spaces. Could be a dropped employee drive. Could be a targeted drop attack.",
+    flavor:"Stuxnet was delivered this way. So was a lot of things.",
+    choices:[
+      {label:"Image it in an air-gapped sandboxed VM before touching anything", kind:"resolve", stamp:"CONTAINED", color:"var(--teal)",
+        effects:{debt:-6, time:-3}, note:"Nothing dangerous found. Probably a contractor's. Probably."},
+      {label:"Plug it into your machine quickly to check", kind:"risk", stamp:"INFECTED", color:"var(--red)",
+        effects:{debt:+22, time:-1}, note:"It auto-ran. You know immediately. So does everyone else."},
+      {label:"Hand it to HR — technically not an IT issue", kind:"delay", stamp:"DEFERRED", color:"var(--ink-dim)",
+        effects:{debt:+8}, note:"HR put it in a drawer. It is still in the drawer."}
+    ]
+  },
+  {
+    id:"#4480", tag:"Helpdesk",
+    title:"CFO emailed salary data to all-staff instead of all-finance",
+    body:"200 inboxes. She noticed 30 seconds later. Recall functions exist. They work on roughly 40% of recipients. Legal needs to know. She is asking if you can 'undo it'.",
+    flavor:"You cannot undo it. You can document it. These are not the same thing.",
+    choices:[
+      {label:"Recall, document it, loop in legal and HR immediately", kind:"resolve", stamp:"REPORTED", color:"var(--teal)",
+        effects:{trust:-3, debt:-10, time:-4}, note:"Painful and correct. At least it is on record now."},
+      {label:"Run the recall and hope for the best", kind:"tradeoff", stamp:"PARTIAL", color:"var(--slate)",
+        effects:{debt:-4, time:-1, trust:-3}, note:"Works on 40% of inboxes. The other 60% are curious."},
+      {label:"The recall failed. Pretend it did not happen.", kind:"delay", stamp:"IGNORED", color:"var(--ink-dim)",
+        effects:{debt:+14, trust:-2}, note:"Three people email HR asking if it was intentional."}
+    ]
+  },
+  {
+    id:"#4481", tag:"Alert · Urgent",
+    title:"Email from 'the CEO' demanding you reset the CFO's MFA immediately",
+    body:"Sent from c.e.o@company-global.co. Board call in ten minutes. The CEO is 20 metres away from you right now, making coffee. He looks calm.",
+    flavor:"Business email compromise. They know your name, your role, and your org chart.",
+    choices:[
+      {label:"Walk over and ask the actual CEO before doing anything", kind:"resolve", stamp:"VERIFIED", color:"var(--teal)",
+        effects:{debt:-8, time:-1}, note:"He had no idea. You tell him. He is grateful."},
+      {label:"Reset it — the urgency sounds legitimate", kind:"risk", stamp:"COMPROMISED", color:"var(--red)",
+        effects:{debt:+25, trust:-4}, note:"The CFO's account now belongs to someone else."},
+      {label:"Block the sender and file an incident report", kind:"tradeoff", stamp:"BLOCKED", color:"var(--slate)",
+        effects:{debt:-5, time:-2, trust:-1}, note:"Correct but slow. The attempt will come again differently."}
+    ]
+  },
+  {
+    id:"#4482", tag:"Alert",
+    title:"User clicked a phishing link 'to check if it was real'",
+    body:"She forwarded it asking if it looked suspicious. Subject: 'Your Microsoft account will be DELETED.' She already clicked. The domain was not Microsoft.",
+    flavor:"The scientific method, applied incorrectly to information security.",
+    choices:[
+      {label:"Isolate the machine, rotate all credentials, run forensics", kind:"resolve", stamp:"CONTAINED", color:"var(--teal)",
+        effects:{debt:-14, time:-5, trust:-2}, note:"No persistence found. She is sheepish. You are tired."},
+      {label:"Change her password and warn her strongly", kind:"tradeoff", stamp:"PARTIAL", color:"var(--slate)",
+        effects:{debt:-5, time:-1}, note:"Probably fine. You will think about this at 2am."},
+      {label:"Tell her to change her password when she has a moment", kind:"delay", stamp:"PENDING", color:"var(--ink-dim)",
+        effects:{debt:+16}, note:"She changes it to her dog's name. You discover this six weeks later."}
+    ]
+  },
+  {
+    id:"#4483", tag:"Alert",
+    title:"Marketing has been using a free file-sharing site for 8 months. 900 files.",
+    body:"Ad-supported. External links open to anyone with the URL. One document is marked COMMERCIAL-IN-CONFIDENCE. Their excuse: 'IT never gave us anything better.' You gave them OneDrive.",
+    flavor:"Shadow IT fills the gaps IT leaves. Sometimes those gaps are deliberate.",
+    choices:[
+      {label:"Migrate to OneDrive, revoke all external shares, write an incident report", kind:"resolve", stamp:"MIGRATED", color:"var(--teal)",
+        effects:{trust:-5, debt:-12, time:-4, budget:-1}, note:"They're annoyed. The data is secured. The budget took a hit."},
+      {label:"Move them to OneDrive, let the old shares expire on their own", kind:"tradeoff", stamp:"PARTIAL", color:"var(--slate)",
+        effects:{debt:-5, time:-2}, note:"The COMMERCIAL-IN-CONFIDENCE file stays shared for another 60 days."},
+      {label:"Log it and let the next audit flag it", kind:"delay", stamp:"DEFERRED", color:"var(--ink-dim)",
+        effects:{debt:+13}, note:"The next audit is in six months. The link is still live."}
+    ]
+  },
+  {
+    id:"#4484", tag:"Leadership",
+    title:"The CEO is routing his laptop through a personal 4G hotspot to avoid the VPN",
+    body:"He says the VPN makes everything slow. He is correct — your VPN is undersized. He is also signing contracts and opening HR files over an unmonitored personal connection.",
+    flavor:"He is not wrong about the VPN. He is very wrong about the solution.",
+    choices:[
+      {label:"Fix the VPN capacity, send a written risk notice in the meantime", kind:"resolve", stamp:"ESCALATED", color:"var(--teal)",
+        effects:{trust:+1, debt:-6, time:-4, budget:-2}, note:"VPN gets fixed. He stops bypassing it. Budget took a hit."},
+      {label:"Ask him nicely to use the VPN and leave it at that", kind:"delay", stamp:"NOTED", color:"var(--ink-dim)",
+        effects:{debt:+10, trust:+3}, note:"He says sure. He does not use the VPN."},
+      {label:"Enforce VPN on his machine remotely without warning", kind:"risk", stamp:"ENFORCED", color:"var(--red)",
+        effects:{trust:-14, debt:-6}, note:"He is locked out mid-meeting. This will be discussed at length."}
+    ]
+  },
+  {
+    id:"#4485", tag:"Helpdesk",
+    title:"Senior developer wants local admin rights 'just this once' — sixth request this year",
+    body:"He needs a debugging tool. It is in the software catalog. He has not checked the catalog. He is paid considerably more than you.",
+    flavor:"The catalog exists. You told him about the catalog. He was not listening.",
+    choices:[
+      {label:"Point him to the catalog entry and close the ticket", kind:"resolve", stamp:"REDIRECTED", color:"var(--teal)",
+        effects:{trust:-4, debt:-3, time:-1}, note:"He installs it himself. He does not thank you. You do not care."},
+      {label:"Install it for him to end the argument", kind:"delay", stamp:"DONE", color:"var(--ink-dim)",
+        effects:{debt:+5, trust:+4, time:-2}, note:"He will be back in three weeks with a different tool."},
+      {label:"Grant temporary local admin and set a reminder you will skip", kind:"risk", stamp:"GRANTED", color:"var(--red)",
+        effects:{debt:+12, trust:+6}, note:"He is now permanently local admin. You forgot. He did not."}
+    ]
+  },
+  {
+    id:"#4486", tag:"Helpdesk",
+    title:"URGENT ticket: 'My laptop is completely unusable and I have a deadline'",
+    body:"You walk in. 47 Chrome tabs. Six Teams calls. Outlook. Spotify. A training video running in a background window. The laptop is five years old with 8GB RAM.",
+    flavor:"The problem has been identified. The solution will not be communicated diplomatically.",
+    choices:[
+      {label:"Close the unnecessary tabs together, document it gently, leave", kind:"resolve", stamp:"RESOLVED", color:"var(--teal)",
+        effects:{trust:+5, time:-2}, note:"It works immediately. She is delighted. You have opinions you keep to yourself."},
+      {label:"Tell her to restart it", kind:"tradeoff", stamp:"RESTART", color:"var(--slate)",
+        effects:{trust:-6, time:-1}, note:"It helps significantly. She rates the ticket 2 stars."},
+      {label:"Submit a hardware refresh request — she does genuinely need more RAM", kind:"delay", stamp:"REQUESTED", color:"var(--ink-dim)",
+        effects:{trust:+3, budget:-2, debt:+4, time:-1}, note:"Approved in six weeks. 47 tabs until then."}
+    ]
+  },
+  {
+    id:"#4487", tag:"Budget",
+    title:"Payroll runs on Windows Server 2008 R2. It is 2026.",
+    body:"Finance owns it. IT supports it. It runs once a month. Patching breaks the payroll integration. The vendor EOL'd it in 2020. It has 17 known CVEs. Salaries depend on it.",
+    flavor:"'If it ain't broke' is not a compliance posture. It is a prayer.",
+    choices:[
+      {label:"Initiate a migration project and escalate the CVE list formally", kind:"resolve", stamp:"ESCALATED", color:"var(--teal)",
+        effects:{budget:-3, trust:-3, debt:-14, time:-4}, note:"Finance objects. Legal reads the CVE list. Budget is approved."},
+      {label:"Apply compensating controls and get a signed risk acceptance", kind:"tradeoff", stamp:"ACCEPTED", color:"var(--slate)",
+        effects:{debt:-5, time:-3}, note:"It is documented. It is still vulnerable. But it is documented."},
+      {label:"It has worked for ten years. Leave it.", kind:"delay", stamp:"DEFERRED", color:"var(--ink-dim)",
+        effects:{debt:+16}, note:"Year eleven will be interesting."}
+    ]
+  },
+  {
+    id:"#4488", tag:"Leadership",
+    title:"Your manager's manager is in the corridor with his personal laptop",
+    body:"He stopped you on the way to another ticket. 'It is doing something weird.' He has it with him. Your queue is six deep. He outranks everyone you have spoken to today.",
+    flavor:"There is no correct answer here. There is only the one you can defend later.",
+    choices:[
+      {label:"Politely explain you are on an active incident and decline", kind:"tradeoff", stamp:"DECLINED", color:"var(--slate)",
+        effects:{trust:-10, time:0}, note:"Technically correct. He will remember this."},
+      {label:"Take a look — you genuinely cannot say no to this person", kind:"delay", stamp:"HELPING", color:"var(--ink-dim)",
+        effects:{time:-5, trust:+7, debt:+4}, note:"It was a rogue browser toolbar. An hour of your day, gone."},
+      {label:"Help him, then log the time and raise it formally with HR", kind:"risk", stamp:"LOGGED", color:"var(--red)",
+        effects:{trust:-7, time:-4}, note:"HR files it. He does not forget that you filed it."}
+    ]
+  }
+];
+
+let state = {
+  day:0, maxDays:10,
+  trust:60, budget:50, debt:30, time:90,
+  queue:0, deck:[], log:[]
+};
+let doorSlamFrame = 0;
+
+function shuffledDeck(){
+  const d = [...TICKETS];
+  for(let i=d.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [d[i],d[j]]=[d[j],d[i]];
+  }
+  return d;
+}
+
+function clamp(n){ return Math.max(0, Math.min(100, n)); }
+
+function renderMeters(){
+  document.getElementById('dayLabel').textContent = `DAY ${state.day} / ${state.maxDays}`;
+  document.getElementById('fillTrust').style.width = state.trust+'%';
+  document.getElementById('fillBudget').style.width = state.budget+'%';
+  document.getElementById('fillDebt').style.width = state.debt+'%';
+  document.getElementById('fillTime').style.width = state.time+'%';
+  document.getElementById('valTrust').textContent = state.trust;
+  document.getElementById('valBudget').textContent = state.budget;
+  document.getElementById('valDebt').textContent = state.debt;
+  document.getElementById('valTime').textContent = state.time;
+}
+
+function renderLog(){
+  const el = document.getElementById('logList');
+  el.innerHTML = state.log.slice().reverse().map(l =>
+    `<div class="log-entry"><span class="d">D${l.day}</span>${l.text}</div>`
+  ).join('');
+}
+
+function renderQueue(){
+  const el = document.getElementById('queueStatus');
+  const btn = document.getElementById('slamBtn');
+  if(!el) return;
+  const q = state.queue;
+  const msgs = [
+    [0, 'Hallway empty. Suspicious.'],
+    [1, 'Someone is lingering outside.'],
+    [2, 'They\'ve found a friend. Two is a conspiracy.'],
+    [3, 'A cluster. They\'ve compared notes and aligned calendars.'],
+    [5, 'It\'s getting loud. Someone mentioned HR.'],
+    [6, 'They\'re testing the handle.'],
+    [7, '⚠ ONE MORE AND THIS GETS BIBLICAL.'],
+  ];
+  const msg = msgs.filter(([t]) => q >= t).pop();
+  el.textContent = `[ ${q} OUTSIDE ] ${msg[1]}`;
+  if(btn) btn.disabled = q === 0;
+}
+
+function slamDoor(){
+  if(state.queue === 0) return;
+  const flavors = [
+    'The door bounces. Blessed silence. They will return.',
+    'Three screws in the doorframe bent visibly. Worth it.',
+    'Karen from Marketing is composing an email to your manager. Good.',
+    'You can hear them dispersing. They\'ll regroup.',
+    'The sound echoes down the corridor. The printers pause in respect.',
+    'IT 1, Users 0. For now.',
+  ];
+  const n = state.queue;
+  state.trust = clamp(state.trust - 10);
+  state.queue = 0;
+  doorSlamFrame = 45;
+  state.log.push({day:state.day,
+    text:`Door slammed. ${n} user${n===1?'':'s'} dispersed. ${flavors[Math.floor(Math.random()*flavors.length)]}`});
+  renderMeters();
+  renderLog();
+  renderQueue();
+}
+
+function checkEndConditions(){
+  if(state.trust<=0) return "Leadership has lost all confidence. You're being 'restructured.'";
+  if(state.budget<=0) return "Budget hit zero. No tools, no renewals, no leverage left.";
+  if(state.debt>=100) return "Security debt finally collapsed into a real breach. Game over.";
+  if(state.queue>=8) return "Eight users is a flash mob. The door gave way. You are now doing live helpdesk indefinitely. There is no escape. Godspeed.";
+  if(state.day>=state.maxDays) return null;
+  return undefined;
+}
+
+function showGameOver(message, won){
+  document.getElementById('stage').innerHTML = `
+    <div class="gameover">
+      <div class="icon">${won ? ICONS.resolve : ICONS.risk}</div>
+      <h2>${won ? "SHIFT COMPLETE" : "INCIDENT CLOSED — YOU"}</h2>
+      <p>${message}</p>
+      <p style="font-family:'IBM Plex Mono',monospace;color:var(--ink-dim);font-size:12px;">
+        Final — Trust ${state.trust} · Budget ${state.budget} · Security Debt ${state.debt}
+      </p>
+      <button class="restart" onclick="init()">RUN IT AGAIN</button>
+    </div>`;
+}
+
+function nextTicket(){
+  const end = checkEndConditions();
+  if(end !== undefined){
+    document.getElementById('doorPanel').style.display='none';
+    if(end === null){
+      showGameOver("You survived the rotation without a major incident. The tenant lives to see another quarter.", true);
+    } else {
+      showGameOver(end, false);
+    }
+    return;
+  }
+  document.getElementById('doorPanel').style.display='flex';
+  // passive queue growth each shift
+  state.queue = Math.min(state.queue + 2, 15);
+  if(state.queue >= 6){
+    state.time = clamp(state.time - 4);
+    state.log.push({day:state.day, text:'The noise outside is breaking your focus. (−4 time)'});
+  }
+  if(state.deck.length===0) state.deck = shuffledDeck();
+  state.day++;
+  const t = state.deck.pop();
+  renderMeters();
+  renderQueue();
+  renderTicket(t);
+}
+
+function renderTicket(t){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="ticket" data-id="${t.id}">
+      <div class="tagrow">
+        <div class="tagicon">${tagIconFor(t.tag)}</div>
+        <span class="tag">${t.tag}</span>
+      </div>
+      <h2>${t.title}</h2>
+      <p>${t.body}</p>
+      <p class="flavor">${t.flavor}</p>
+      <div class="choices">
+        ${t.choices.map((c,i)=>`
+          <button class="choice" data-i="${i}">
+            <div class="label-row">
+              <span class="lbl">${c.label}</span>
+              <span class="kindbadge ${c.kind}">${ICONS[c.kind]}${KIND_LABEL[c.kind]}</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+      <div class="legend">
+        <div class="item">${ICONS.resolve}<span style="color:var(--teal)">RESOLVES</span> — addresses the root cause</div>
+        <div class="item">${ICONS.delay}<span style="color:var(--amber)">DELAYS RISK</span> — kicks it forward, debt builds</div>
+        <div class="item">${ICONS.risk}<span style="color:var(--red)">RISKY</span> — can backfire badly</div>
+        <div class="item">${ICONS.tradeoff}<span style="color:var(--slate)">TRADE-OFF</span> — partial fix, real cost either way</div>
+      </div>
+      <div class="stamp" id="stampEl"></div>
+    </div>
+  `;
+  stage.querySelectorAll('.choice').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      stage.querySelectorAll('.choice').forEach(b=>b.disabled=true);
+      resolveChoice(t, t.choices[parseInt(btn.dataset.i)]);
+    });
+  });
+}
+
+function resolveChoice(ticket, choice){
+  const stampEl = document.getElementById('stampEl');
+  stampEl.textContent = choice.stamp;
+  stampEl.style.color = choice.color;
+  stampEl.classList.add('show');
+
+  const e = choice.effects || {};
+  state.trust = clamp(state.trust + (e.trust||0));
+  state.budget = clamp(state.budget + (e.budget||0));
+  state.debt = clamp(state.debt + (e.debt||0));
+  state.time = clamp(state.time + (e.time!==undefined ? e.time*4 : -4));
+
+  // bad choices drive users to your door in person
+  const queueDelta = {resolve:0, delay:3, risk:2, tradeoff:1}[choice.kind] || 0;
+  state.queue = Math.min(state.queue + queueDelta, 15);
+
+  state.log.push({day:state.day, text:`${ticket.id} → ${choice.stamp}. ${choice.note}`});
+
+  setTimeout(()=>{
+    renderMeters();
+    renderLog();
+    renderQueue();
+    nextTicket();
+  }, 1300);
+}
+
+function init(){
+  state = { day:0, maxDays:10, trust:60, budget:50, debt:30, time:90, queue:0, deck:shuffledDeck(), log:[] };
+  doorSlamFrame = 0;
+  document.getElementById('doorPanel').style.display='none';
+  renderMeters();
+  renderLog();
+  renderQueue();
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="ticket intro" data-id="START">
+      <div class="tagrow">
+        <div class="tagicon">${TAG_ICONS.Leadership}</div>
+        <span class="tag">Briefing</span>
+      </div>
+      <h2>You are the only IT admin on staff.</h2>
+      <p>Ten shifts. Tickets, alerts, and people who want exceptions made for them. Every choice is tagged by what it actually does — resolves the problem, delays it, trades one cost for another, or rolls the dice.</p>
+      <p class="flavor">There is rarely a clean answer. There is only the one you can live with.</p>
+      <button class="choice start" id="beginBtn"><div class="label-row"><span class="lbl">Open the queue →</span></div></button>
+    </div>`;
+  document.getElementById('beginBtn').addEventListener('click', nextTicket);
+}
+
+init();
+
+// ── pixel scene v1.2 — door left, desk right ─────────────────────────────────
+(function(){
+  const cv = document.getElementById('deskScene');
+  const cx = cv.getContext('2d');
+  cx.imageSmoothingEnabled = false;
+  const P=4, W=cv.width/P, H=cv.height/P, DY=43;
+
+  const C={
+    bg:'#0b0e0f', deskT:'#1a1610', deskF:'#0f0d0a',
+    floor:'#090c0a', floorF:'#070a08',
+    monD:'#141618', monB:'#1c2022', scr:'#050f09',
+    amber:'#ffb000', aDim:'#7a5800',
+    teal:'#3fa796', red:'#d64545', rDim:'#5e2424',
+    iDim:'#7d8689',
+    mugD:'#5c2d0a', mugB:'#8b4513', mugL:'#b06030',
+    cof:'#180d04', stm:'#3d4a4e',
+    panEl:'#14181a', edge:'#23282b',
+    noteY:'#6a5c00', noteYL:'#8e7c00',
+    paper:'#1a2030', paperB:'#121825',
+    doorO:'#221f17', doorI:'#2e2a1f', doorD:'#171510',
+    hall:'#0a1510', glass:'#0e2018', glassF:'#3e3828',
+    knob:'#9a7a30', knobL:'#c0a050',
+    clock:'#0f1214', clockF:'#1e2225',
+  };
+
+  const GLYPHS={
+    H:[[1,0,1],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],
+    E:[[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,1,1]],
+    L:[[1,0,0],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
+    P:[[1,1,1],[1,0,1],[1,1,0],[1,0,0],[1,0,0]],
+  };
+
+  function px(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x*P,y*P,w*P,h*P);}
+  function txt(s,x,y,col){
+    let tx=x;
+    for(const ch of s){
+      const g=GLYPHS[ch];
+      if(g) for(let r=0;r<5;r++) for(let c2=0;c2<3;c2++)
+        if(g[r][c2]) px(tx+c2,y+r,1,1,col);
+      tx+=4;
+    }
+  }
+
+  // larger silhouette — sized for the bigger glass panel
+  function pers(sx,sy,size,alpha,col){
+    cx.globalAlpha=Math.max(0,Math.min(1,alpha));
+    const skin='#c8a87a', pants='#1a1e2a';
+    if(size==='L'){
+      px(sx,   sy,    5, 4, skin);    // head     4h
+      px(sx-2, sy+4,  9, 3, col);    // shoulders 3h
+      px(sx,   sy+7,  5, 6, col);    // shirt     6h
+      px(sx,   sy+13, 5, 4, pants);  // legs      4h  total=17
+    } else if(size==='M'){
+      px(sx,   sy,    4, 3, skin);
+      px(sx-1, sy+3,  6, 2, col);
+      px(sx,   sy+5,  4, 5, col);
+      px(sx,   sy+10, 4, 3, pants);  // total=13
+    } else {
+      px(sx, sy,   3, 2, skin);
+      px(sx, sy+2, 3, 3, col);
+      px(sx, sy+5, 3, 3, pants);     // total=8
+    }
+    cx.globalAlpha=1;
+  }
+
+  let tick=0;
+
+  function frame(){
+    cx.clearRect(0,0,cv.width,cv.height);
+
+    // right-side wall (behind desk)
+    px(136,0,W-136,DY,C.bg);
+    px(136,Math.floor(DY*0.35),W-136,1,'#0d1012');
+
+    // desk surface + front (right side only)
+    px(136,DY,W-136,2,C.deskT);
+    px(136,DY+2,W-136,H-DY-2,C.deskF);
+
+    // floor in front of door (left side)
+    px(0,DY,136,2,C.floor);
+    px(0,DY+2,136,H-DY-2,C.floorF);
+
+    // wall corner between door wall and desk wall
+    px(133,0,4,DY,'#111412');
+
+    // ── CLOCK on right wall ──────────────────────────────────────────
+    const CLX=205,CLY=5;
+    px(CLX,CLY,12,12,C.clock);
+    px(CLX+1,CLY,10,1,C.clockF);   px(CLX+1,CLY+11,10,1,C.clockF);
+    px(CLX,CLY+1,1,10,C.clockF);   px(CLX+11,CLY+1,1,10,C.clockF);
+    px(CLX+5,CLY+1,2,1,C.iDim);    px(CLX+5,CLY+10,2,1,C.iDim);
+    px(CLX+1,CLY+5,1,2,C.iDim);    px(CLX+10,CLY+5,1,2,C.iDim);
+    px(CLX+3,CLY+6,4,1,C.amber);
+    px(CLX+6,CLY+2,1,5,C.iDim);
+    px(CLX+5,CLY+5,2,2,C.amber);
+
+    // ── MONITOR ─────────────────────────────────────────────────────
+    const MX=142,MH=26;
+    px(MX,DY-MH,32,MH,C.monD);
+    px(MX+1,DY-MH+1,30,MH-2,C.monB);
+    const SX=MX+2,SY=DY-MH+3,SW=28,SH=20;
+    px(SX,SY,SW,SH,C.scr);
+    px(SX,SY,SW,1,C.aDim);
+    px(SX+1,SY,10,1,C.amber);
+    px(SX+SW-3,SY,3,1,Math.floor(tick/15)%2?C.red:C.rDim);
+    [[18,C.iDim],[12,C.amber],[21,C.iDim],[8,C.teal],[16,C.iDim],[11,C.amber],[19,C.iDim]]
+      .forEach(([w,col],i)=>px(SX+1,SY+2+i*2,w,1,col));
+    if(Math.floor(tick/30)%2===0) px(SX+1,SY+SH-2,2,1,C.amber);
+    const NX=SX+SW-16,NY=SY+SH-7;
+    px(NX,NY,16,6,C.noteY); px(NX,NY,16,1,C.noteYL);
+    txt('HELP',NX+1,NY+1,C.amber);
+    px(MX+12,DY,6,2,C.monD); px(MX+8,DY+2,16,1,C.monD);
+    px(MX+2,DY-1,2,1,Math.floor(tick/60)%5<1?'#003300':'#00cc22');
+
+    // ── KEYBOARD + MOUSE ────────────────────────────────────────────
+    px(MX,DY,36,2,C.monD); px(MX+1,DY,34,1,'#20262c');
+    for(let k=0;k<8;k++) px(MX+2+k*4,DY,3,1,C.edge);
+    for(let k=0;k<7;k++) px(MX+3+k*4,DY+1,3,1,C.edge);
+    px(MX+39,DY,8,5,C.monB);
+    px(MX+40,DY,3,3,C.monD); px(MX+43,DY,3,3,C.monD);
+    px(MX+41,DY,2,2,'#0e1216');
+
+    // ── COFFEE MUG ──────────────────────────────────────────────────
+    const CX=191;
+    for(let s=0;s<3;s++){
+      for(let sy=0;sy<6;sy++){
+        const ph=tick*0.08+s*2.1+sy*0.7;
+        cx.globalAlpha=Math.max(0,(6-sy)/9)*0.85;
+        px(CX+2+s*3+(Math.sin(ph)>0?1:0),DY-8-sy,1,1,C.stm);
+      }
+    }
+    cx.globalAlpha=1;
+    px(CX,DY-6,13,6,C.mugD); px(CX+1,DY-5,11,5,C.mugB);
+    px(CX+1,DY-5,11,1,C.cof); px(CX+1,DY-4,2,4,C.mugL);
+    px(CX,DY-6,13,1,C.mugL);
+    px(CX+12,DY-5,1,1,C.mugB); px(CX+13,DY-4,2,4,C.mugD); px(CX+12,DY-2,1,1,C.mugB);
+
+    // ── PAPERS STACK ────────────────────────────────────────────────
+    const PX=205;
+    px(PX+2,DY-4,13,8,C.panEl); px(PX+3,DY-3,11,6,C.edge);
+    px(PX,DY-2,13,8,C.paperB);  px(PX+1,DY-1,11,6,C.paper);
+    px(PX+2,DY-2,9,1,C.red);
+    px(PX+2,DY,7,1,C.iDim); px(PX+2,DY+2,5,1,C.iDim);
+    px(PX+2,DY+4,9,1,C.rDim);
+
+    // ── MASSIVE DOOR — entire left background ───────────────────────
+    const q=(typeof state!=='undefined'&&state)?Math.min(state.queue||0,15):0;
+    const shk=doorSlamFrame>35?(tick%2===0?1:-1):0;
+
+    // door frame fills the entire left wall
+    px(0,0,133,DY,C.doorD);
+    px(shk,0,132,DY,C.doorO);
+    px(1+shk,1,129,DY-1,C.doorI);
+
+    // enormous glass panel — GW=130, GH=38
+    const GX=2,GY=1,GW=130,GH=38;
+    px(GX+shk,GY,GW,GH,C.glass);
+    px(GX+shk,GY,1,GH,'#112016');
+    px(GX+shk,GY,GW,1,'#112016');
+    px(GX+shk-1,GY-1,GW+2,1,C.glassF);
+    px(GX+shk-1,GY+GH,GW+2,1,C.glassF);
+    px(GX+shk-1,GY-1,1,GH+2,C.glassF);
+    px(GX+shk+GW,GY-1,1,GH+2,C.glassF);
+
+    // lower door panel (y 40..42, 3 rows)
+    px(1+shk,GY+GH+1,130,DY-GY-GH-1,'#231f16');
+
+    // door knob — right side of glass, middle height
+    px(125+shk,GY+Math.floor(GH*0.55),5,3,C.knob);
+    px(126+shk,GY+Math.floor(GH*0.55),3,1,C.knobL);
+
+    // glass tension effects
+    if(q>=5 && Math.floor(tick/6)%5===0){
+      cx.globalAlpha=0.10; px(GX+shk,GY,GW,GH,C.amber); cx.globalAlpha=1;
+    }
+    if(q>=7){
+      cx.globalAlpha=0.07*Math.abs(Math.sin(tick*0.06));
+      px(GX+shk,GY,GW,GH,C.red); cx.globalAlpha=1;
+    }
+
+    // user silhouettes — bright colours, large, very visible
+    // L=17h, M=13h, S=8h — feet land exactly at GY+GH=39
+    const uCol=['#e8500a','#2196f3','#f44336','#43a047','#9c27b0','#ffd600','#00bcd4'];
+    const ctr   = GX+Math.floor(GW/2)-2; // = 65
+    const frontY = GY+GH-17;             // = 22
+    const midY   = GY+GH-13;             // = 26
+    const backY  = GY+GH-8;              // = 31
+
+    if(q>=1){const b=Math.floor(Math.sin(tick*0.04  )*0.9); pers(ctr,     frontY+b,'L',0.95,uCol[0]);}
+    if(q>=2){const b=Math.floor(Math.sin(tick*0.04+1)*0.9); pers(GX+22,   frontY+b,'L',0.90,uCol[1]);}
+    if(q>=3){const b=Math.floor(Math.sin(tick*0.04+2)*0.9); pers(GX+105,  frontY+b,'L',0.88,uCol[2]);}
+    if(q>=4){ pers(GX+6,   midY,'M',0.80,uCol[3]); }
+    if(q>=5){ pers(GX+118, midY,'M',0.80,uCol[4]); }
+    if(q>=6){ pers(GX+50,  midY,'M',0.75,uCol[5]); }
+    if(q>=7){ pers(GX+28,backY,'S',0.70,uCol[6]); pers(GX+90,backY,'S',0.70,uCol[2]); }
+
+    // slam flash covers the whole door
+    if(doorSlamFrame>0){
+      cx.globalAlpha=Math.min(1,doorSlamFrame/12)*0.65;
+      px(0,0,133,DY,C.red);
+      cx.globalAlpha=1;
+      doorSlamFrame--;
+    }
+
+    tick++;
+    requestAnimationFrame(frame);
+  }
+
+  frame();
+})();
+
+</script>
+</body>
+</html>
